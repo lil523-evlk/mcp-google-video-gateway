@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: mcp-google-video-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: MCP_SECRET_TOKEN
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET_JSON
+        sync: false
+      - key: YOUTUBE_REFRESH_TOKEN
+        sync: false
+      - key: GDRIVE_CLIENT_SECRET_JSON
+        sync: false
+      - key: GDRIVE_REFRESH_TOKEN
+        sync: false
+      - key: VIDEO_TIMEOUT_SECONDS
+        value: "120"
+      - key: VIDEO_MAX_SCRIPT_BYTES
+        value: "50000"
