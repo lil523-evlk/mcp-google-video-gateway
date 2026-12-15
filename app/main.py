@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import secrets
 import sys
@@ -21,6 +22,7 @@ from starlette.routing import Mount, Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 APP_NAME = "render-mcp-gateway"
+logger = logging.getLogger(APP_NAME)
 OAUTH_DIR = Path(os.getenv("OAUTH_RUNTIME_DIR", "/tmp/mcp-oauth"))
 VIDEO_DIR = Path(os.getenv("VIDEO_RUNTIME_DIR", "/tmp/mcp-video"))
 VIDEO_TIMEOUT = int(os.getenv("VIDEO_TIMEOUT_SECONDS", "120"))
@@ -212,16 +214,25 @@ class BearerAuthMiddleware:
 
     def __init__(self, app: ASGIApp):
         self.app = app
-        self.expected = _required_env("MCP_SECRET_TOKEN").encode()
+        configured = os.getenv("MCP_SECRET_TOKEN")
+        self.expected = configured.encode() if configured else None
+        if self.expected is None:
+            # Keep /health available so Render can complete its health check.
+            # All MCP requests remain unauthorized until the operator adds a
+            # real secret in Render; no fallback token is ever invented.
+            logger.error("MCP_SECRET_TOKEN is not configured; /mcp is disabled")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope.get("type") == "http" and scope.get("path", "").startswith("/mcp"):
             headers = dict(scope.get("headers", []))
             supplied = headers.get(b"authorization", b"")
             prefix = b"Bearer "
-            if not supplied.startswith(prefix) or not secrets.compare_digest(
-                supplied[len(prefix):], self.expected
-            ):
+            valid = (
+                self.expected is not None
+                and supplied.startswith(prefix)
+                and secrets.compare_digest(supplied[len(prefix):], self.expected)
+            )
+            if not valid:
                 response = JSONResponse({"detail": "Unauthorized"}, status_code=401)
                 await response(scope, receive, send)
                 return

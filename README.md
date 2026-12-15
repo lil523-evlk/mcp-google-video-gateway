@@ -117,6 +117,8 @@ curl https://VOTRE-SERVICE.onrender.com/health
 # {"status":"ok","service":"render-mcp-gateway"}
 ```
 
+Le service peut démarrer et répondre au health check avant la saisie des secrets. Dans ce cas, l’application journalise que `MCP_SECRET_TOKEN` est absent et refuse toutes les requêtes `/mcp` avec `401`; aucun token de remplacement n’est généré. Ajoutez les cinq secrets dans Render puis déclenchez ou attendez le redéploiement pour activer MCP.
+
 Après le premier déploiement, les pushes sur `main` déclenchent normalement un nouveau déploiement automatique si l’auto-deploy est activé dans Render. Le service peut être mis en veille sur le plan gratuit ; le premier appel après une période d’inactivité peut donc subir un cold start.
 
 Le démarrage exécute `scripts/bootstrap_oauth.py`, qui écrit seulement les JSON clients dans `/tmp/mcp-oauth` avec les permissions `0600`. Les refresh tokens restent dans l’environnement et sont injectés en mémoire lors de la construction des credentials.
