@@ -35,3 +35,17 @@ def test_mcp_accepts_bearer_token(client):
     assert "youtube__upload_video" in response.text
     assert "gdrive__upload_file" in response.text
     assert "video__generate_video" in response.text
+
+
+def test_root_post_alias_accepts_bearer_token(client):
+    response = client.post(
+        "/",
+        headers={"Authorization": "Bearer test-token", "Accept": "application/json, text/event-stream"},
+        json={"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "1"},
+        }},
+    )
+    assert response.status_code == 200
+    assert response.json()["result"]["serverInfo"]["name"] == "render-mcp-gateway"

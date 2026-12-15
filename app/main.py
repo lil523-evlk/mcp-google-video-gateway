@@ -223,7 +223,14 @@ class BearerAuthMiddleware:
             logger.error("MCP_SECRET_TOKEN is not configured; /mcp is disabled")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope.get("type") == "http" and scope.get("path", "").startswith("/mcp"):
+        path = scope.get("path", "")
+        method = scope.get("method", "")
+        # Claude Web has been observed to post to the host root even when the
+        # connector URL includes /mcp. Support that exact POST shape as a
+        # protected compatibility alias, while leaving every other root method
+        # untouched.
+        is_mcp_request = path.startswith("/mcp") or (path == "/" and method == "POST")
+        if scope.get("type") == "http" and is_mcp_request:
             headers = dict(scope.get("headers", []))
             supplied = headers.get(b"authorization", b"")
             prefix = b"Bearer "
@@ -236,6 +243,9 @@ class BearerAuthMiddleware:
                 response = JSONResponse({"detail": "Unauthorized"}, status_code=401)
                 await response(scope, receive, send)
                 return
+            if path == "/" and method == "POST":
+                scope = dict(scope)
+                scope["path"] = "/mcp"
         await self.app(scope, receive, send)
 
 
