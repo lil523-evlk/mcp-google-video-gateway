@@ -196,3 +196,8 @@ python -m app.main
 ## Limites et sécurité
 
 Cette passerelle est conçue pour un usage privé et contrôlé. Le Bearer token doit être long, aléatoire et transmis uniquement via HTTPS. L’outil vidéo exécute du code Python fourni par l’appelant : ne rendez pas le service public et ne partagez pas le token avec des utilisateurs non fiables. Pour une exécution multi-utilisateur, isolez chaque job dans un worker ou une sandbox dédiée avec quotas CPU, mémoire, disque et réseau.
+
+
+## Transfert du projet
+
+L’état précis du déploiement, les éléments terminés, les credentials encore absents et les pistes mises en pause sont documentés dans [ETAT_PROJET.md](ETAT_PROJET.md). Un prompt autonome destiné à un autre agent se trouve dans [PROMPT_REPRISE_AGENT.md](PROMPT_REPRISE_AGENT.md). Les notes techniques du diagnostic Claude Web et Render sont dans [diagnostic-notes.md](diagnostic-notes.md).
